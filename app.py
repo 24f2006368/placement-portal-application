@@ -146,20 +146,47 @@ def logout():
 
 @app.route("/admin/dashboard")
 def admin_dashboard():
-
     if 'user_id' not in session or session.get('role') != 'admin':
         return redirect(url_for("login"))
-    # companies waiting for approval
+    
+    # Calculate statistics
+    total_students = StudentProfile.query.count()  #this provides the total number of students registered
+    total_companies = CompanyProfile.query.count()
+    total_drives = JobPost.query.count()
+    total_applications = Application.query.count() #total no of applications, we did query to get count 
+    stats = {
+        'total_students': total_students,
+        'total_companies': total_companies,
+        'total_drives': total_drives,
+        'total_applications': total_applications
+    }
+    
+    # Defining pending approvals 
     pending_companies = CompanyProfile.query.filter_by(approved=False).all()
+    pending_drives = JobPost.query.filter_by(approved=False).all()  
+    # to get all students and companies
+    all_students = StudentProfile.query.all()
+    all_companies = CompanyProfile.query.all()
+    # to get all drives
+    all_drives = JobPost.query.all()
+    # we query recent applications (last 10 applied)
+    recent_applications = Application.query.order_by(Application.applied_on.desc()).limit(10).all() 
+    
     return render_template(
         "admin_dashboard.html",
-        companies=pending_companies
+        stats=stats,
+        pending_companies=pending_companies,
+        pending_drives=pending_drives,
+        all_students=all_students,
+        all_companies=all_companies,
+        all_drives=all_drives,
+        recent_applications=recent_applications
     )
 
-@app.route("/admin/approve/<int:id>")
+# Company Approval Routes for admin
+@app.route("/admin/approve/company/<int:id>")
 def approve_company(id):
-
-    if session.get("role") != "admin":
+    if session.get("role") != "admin":   #at first check if the user is admin, so other user cant get access of admin dasboard
         return redirect(url_for("login"))
     company = CompanyProfile.query.get(id)
     if company:
@@ -167,6 +194,234 @@ def approve_company(id):
         db.session.commit()
     return redirect(url_for("admin_dashboard"))
 
+@app.route("/admin/reject/company/<int:id>")
+def reject_company(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login")) 
+    company = CompanyProfile.query.get(id)
+    if company:
+        # Delete the company profile and user from data base , as it is rejected
+        user = company.user
+        db.session.delete(company)
+        db.session.delete(user)
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+# defining Drive Approval Routes
+@app.route("/admin/approve/drive/<int:id>")
+def approve_drive(id):                      #it allows the drive from company to be seen by the students 
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    drive = JobPost.query.get(id)
+    if drive:
+        drive.approved = True
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/reject/drive/<int:id>")
+def reject_drive(id):                     #deletes the drive proposed by company
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    drive = JobPost.query.get(id)
+    if drive:
+        db.session.delete(drive)
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/close/drive/<int:id>")
+def close_drive(id):                     #the status of drive get closed, it remains in database
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    drive = JobPost.query.get(id)
+    if drive:
+        drive.status = "closed"
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+# BLACKLIST  - Block/Unblock Routes for Students
+@app.route("/admin/block/student/<int:id>")
+def block_student(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if user and user.role == "student":
+        user.blocked = True
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/unblock/student/<int:id>")
+def unblock_student(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if user and user.role == "student":
+        user.blocked = False  #UPDATING the boolean value of blocked in database
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+#Blacklist for companies
+
+@app.route("/admin/block/company/<int:id>")
+def block_company(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if user and user.role == "company":
+        user.blocked = True
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/unblock/company/<int:id>")
+def unblock_company(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if user and user.role == "company":
+        user.blocked = False
+        db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
+# Detailed profile view of Students 
+
+@app.route("/admin/student/details/<int:id>")
+def admin_student_details(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if not user or user.role != "student":
+        return "<h1>Student not found</h1>"
+    
+    student = user.student_profile
+    applications = student.applications
+    
+    return render_template(
+        "admin_student_details.html",
+        student=student,
+        applications=applications
+    )
+
+# Details view for the company
+
+@app.route("/admin/company/details/<int:id>")
+def admin_company_details(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    user = User.query.get(id)
+    if not user or user.role != "company":
+        return "<h1>Company not found</h1>"
+    
+    company = user.company_profile    #company_profile data from database is used 
+    drives = company.job_posts
+    
+    return render_template(
+        "admin_company_details.html",
+        company=company,
+        drives=drives
+    )
+
+
+#Details of the drive placed by company
+
+@app.route("/admin/drive/details/<int:id>")
+def admin_drive_details(id):
+
+    if 'user_id' not in session or session.get('role') != "admin":
+        return redirect(url_for("login"))
+    drive = JobPost.query.get(id)
+    applications = drive.applications
+
+# for counting the no of students who applied,rejected, sortlisted and selected in any drive 
+
+    total = len(applications)
+    applied = len([a for a in applications if a.status == "applied"])
+    shortlisted = len([a for a in applications if a.status == "shortlisted"])
+    selected = len([a for a in applications if a.status == "selected"])
+    rejected = len([a for a in applications if a.status == "rejected"])
+    # --------------------------------
+
+    return render_template(
+        "admin_drive_details.html",
+        drive=drive,
+        applications=applications,
+        total=total,
+        applied=applied,
+        shortlisted=shortlisted,
+        selected=selected,
+        rejected=rejected
+    )
+#Students application details 
+
+@app.route("/admin/application/details/<int:id>")
+def admin_application_details(id):
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    application = Application.query.get(id)
+    if not application:
+        return "<h1>Application not found</h1>"
+    
+    return render_template(
+        "admin_application_details.html",
+        application=application
+    )
+
+# Search Routes for students and companies
+
+@app.route("/admin/search/students")
+def search_students():
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    query = request.args.get("query", "")
+    
+    # Search in username, email, phone, roll_no
+    students = StudentProfile.query.join(User).filter(
+        (User.username.like(f"%{query}%")) | 
+        (User.email.like(f"%{query}%")) |
+        (StudentProfile.phone.like(f"%{query}%")) |
+        (StudentProfile.roll_no.like(f"%{query}%"))
+    ).all()
+    
+    return render_template(
+        "admin_search_results.html",
+        search_type="students",
+        query=query,
+        results=students
+    )
+
+@app.route("/admin/search/companies")
+def search_companies():
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    query = request.args.get("query", "")
+    
+    # Search in company name, email
+    companies = CompanyProfile.query.join(User).filter(
+        (User.username.like(f"%{query}%")) | 
+        (User.email.like(f"%{query}%"))
+    ).all()
+    
+    return render_template(
+        "admin_search_results.html", #admin_search_results page is rendered when the search tab is used
+        search_type="companies",
+        query=query,
+        results=companies
+    )
+
+
+
+
+#------------------------------------------------------------------------------------------------------------------
 @app.route("/company/dashboard/<int:id>")
 def company_dashboard(id):
     if 'user_id' not in session or session.get('user_id') != id:

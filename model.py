@@ -32,10 +32,10 @@ class User(db.Model):
     # relationships with company_profile and student_profile
 
     company_profile = db.relationship(
-        "CompanyProfile", back_populates="user")
+        "CompanyProfile", back_populates="user", uselist=False)
 
     student_profile = db.relationship(
-        "StudentProfile", back_populates="user")
+        "StudentProfile", back_populates="user", uselist = False)
 
 
 # -------------------------------------------------------------------

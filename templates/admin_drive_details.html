@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Drive Details - Admin{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="/admin/dashboard">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/logout">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Placement Drive Details</h2>
+                <a href="/admin/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+
+            <!-- Drive Information Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Drive Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Drive ID:</strong> {{ drive.id }}</p>
+                            <p><strong>Company:</strong> {{ drive.company.user.username }}</p>
+                            <p><strong>Job Title:</strong> {{ drive.job_title }}</p>
+                            <p><strong>Location:</strong> {{ drive.location or 'N/A' }}</p>
+                            <p><strong>Salary:</strong> {{ drive.salary or 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Deadline:</strong> {{ drive.deadline or 'N/A' }}</p>
+                            <p><strong>Approval Status:</strong> 
+                                {% if drive.approved %}
+                                <span class="badge bg-success">Approved</span>
+                                {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </p>
+                            <p><strong>Drive Status:</strong> 
+                                <span class="badge bg-info">{{ drive.status }}</span>
+                            </p>
+                            <p><strong>Total Applications:</strong> 
+                                <span class="badge bg-primary">{{ applications|length }}</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <p><strong>Job Description:</strong></p>
+                            <p>{{ drive.job_desc or 'No description available.' }}</p>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <p><strong>Skills Required:</strong></p>
+                            <p>{{ drive.skills_required or 'N/A' }}</p>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        {% if not drive.approved %}
+                        <a href="/admin/approve/drive/{{ drive.id }}" class="btn btn-success">Approve Drive</a>
+                        <a href="/admin/reject/drive/{{ drive.id }}" class="btn btn-danger" onclick="return confirm(' you wanna reject this drive, are you sure?')">Reject Drive</a>
+                        {% endif %}
+                        {% if drive.status == 'open' %}
+                        <a href="/admin/close/drive/{{ drive.id }}" class="btn btn-secondary" onclick="return confirm(' it will close this drive')">Close Drive</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Applications by the students for this Drive -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>Applications Received</h5>
+                    <span class="badge bg-primary">{{ applications|length }} Applications</span>
+                </div>
+                <div class="card-body">
+                    {% if applications %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>App ID</th>
+                                    <th>Student Name</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>CGPA</th>
+                                    <th>Applied On</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications %}
+                                <tr>
+                                    <td>{{ app.id }}</td>
+                                    <td>{{ app.student.user.username }}</td>
+                                    <td>{{ app.student.user.email }}</td>
+                                    <td>{{ app.student.department or 'N/A' }}</td>
+                                    <td>{{ app.student.cgpa or 'N/A' }}</td>
+                                    <td>{{ app.applied_on }}</td>
+                                    <td>
+                                        <span class="badge 
+                                        {% if app.status == 'selected' %}bg-success
+                                        {% elif app.status == 'rejected' %}bg-danger
+                                        {% elif app.status == 'shortlisted' %}bg-info
+                                        {% else %}bg-secondary
+                                        {% endif %}">
+                                            {{ app.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="/admin/student/details/{{ app.student.user.id }}" class="btn btn-info btn-sm">View Student</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Application Statistics showing the different status count -->
+                    <div class="row mt-4">
+
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h6>Total</h6>
+                                    <h4>{{ total }}</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h6>Applied</h6>
+                                    <h4>{{ applied }}</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h6>Shortlisted</h6>
+                                    <h4>{{ shortlisted }}</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h6>Selected</h6>
+                                    <h4>{{ selected }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                       <div class="col-md-3">
+                           <div class="card text-center">
+                                <div class="card-body">
+                                    <h6>Rejected</h6>
+                                    <h4>{{ rejected }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% else %}
+                    <p class="text-muted">No applications received yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
