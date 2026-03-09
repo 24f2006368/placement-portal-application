@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Placement Portal{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section mb-1">
+    <div class="container">
+        <h1>Placement Portal</h1>
+        <p> Camphire is a simple platform that helps students, companies, and the institute
+            manage campus placements in one place. Students can explore job opportunities,
+            companies can connect with talented candidates, and administrators can manage
+            the entire recruitment process efficiently.</p>
+        <div class="hero-buttons">
+            <a href="/login" class="btn-hero-primary">Login</a>
+            <a href="/register" class="btn-hero-secondary">Register</a>
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section class="about-section mb-0">
+    <div class="container">
+        <h2>About the Platform</h2>
+
+      <ul class="about-list">
+        <li>Many institutes still manage placements using spreadsheets, emails, or manual
+            coordination between students and recruiters. This often leads to confusion,
+            missed information, and difficulty in tracking applications.
+        </li>
+
+        <li>Camphire solves this problem by providing a centralized digital platform where
+            companies can create placement drives, students can apply for opportunities,
+            and the placement cell can monitor and manage the entire process smoothly.
+        </li>
+
+        <li>With a simple and organized interface, the portal ensures that every student
+            gets clear information about available opportunities and every company can
+            easily find suitable candidates.
+        </li>
+      </ul>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <h2>Key Features</h2>
+
+        <p class="subtitle">
+            A simple system designed to make campus recruitment easier for everyone
+        </p>
+
+        <div class="features-grid">
+
+            <div class="feature-card">
+                <img src="{{ url_for('static', filename='icons/user_graduate.svg') }}" width="60">
+                <h3>Student Profiles</h3>
+                <p>
+                    Students can create their profiles, upload resumes, and keep track
+                    of all the companies they have applied to.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <img src="{{ url_for('static', filename='icons/chart-bar.svg') }}" width="60">
+                <h3>Company Placement Drives</h3>
+                <p>
+                    Companies can create placement drives with job descriptions,
+                    eligibility criteria, and application deadlines.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <img src="{{ url_for('static', filename='icons/building.svg') }}" width="60">
+                <h3>Application Tracking</h3>
+                <p>
+                    Students can easily track their application status and see whether
+                    they are shortlisted, selected, or rejected.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <img src="{{ url_for('static', filename='icons/user-gear.svg') }}" width="60">
+                <h3>Admin Control</h3>
+                <p>
+                    The placement cell can approve companies, monitor placement drives,
+                    and manage all student applications from a single dashboard.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</section>
+{% endblock %}

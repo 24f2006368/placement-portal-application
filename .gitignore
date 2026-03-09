@@ -1,0 +1,52 @@
+# It Ignores All The Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# It Ignores environment variables file
+.env 
+env/
+ENV/
+.env.local
+.env.
+
+# It Ignores virtual environment
+venv/
+.venv/
+
+# It Ignores os/system/IDE files
+Thumbs.db
+.DS_Store
+
+.idea/
+.vscode/
+*.swp
+*.swo
+
+#logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependencies
+node_modules/
+.env/
+*.py[cod]
+*.egg-info/
+*.egg
+
+# Build / Output
+dist/
+build/
+*.out
+*.class
+*.dll
+*.exe
+
+# Temporary files
+*.tmp
+*.bak
+*.old

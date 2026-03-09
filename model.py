@@ -20,7 +20,7 @@ class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(120), unique=True, nullable=False)
+    username = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # admin / company / student as ROLES
@@ -52,7 +52,6 @@ class CompanyProfile(db.Model):
     #user id linked from User Table with foreign key
 
     user_id = db.Column(db.Integer,db.ForeignKey("users.id"), nullable=False,unique=True)
-    company_name = db.Column(db.String(150), nullable=False)
     website = db.Column(db.String(200))
     hr_contact = db.Column(db.String(120))
     about_company = db.Column(db.Text)
@@ -74,16 +73,14 @@ class StudentProfile(db.Model):
     __tablename__ = "student_profiles"
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id"),
-        nullable=False, unique=True )
-
+    user_id = db.Column(db.Integer,db.ForeignKey("users.id"),nullable=False, unique=True )  
     department = db.Column(db.String(120))
     skills = db.Column(db.String(300))
     cgpa = db.Column(db.Float)
     phone = db.Column(db.String(20))
     resume_file = db.Column(db.String(200))
+    roll_no = db.Column(db.String(50), unique=True)
+    graduation_year = db.Column(db.Integer)
 
     # relationships with main User table and applications table
     user = db.relationship("User",back_populates="student_profile")
@@ -146,4 +143,4 @@ class Application(db.Model):
 
     # this one prevents duplicate applications
     __table_args__ = (
-        db.UniqueConstraint("student_id", "job_id", name="unique_application"))
+        db.UniqueConstraint("student_id", "job_id", name="unique_application"),)
