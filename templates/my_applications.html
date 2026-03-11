@@ -13,9 +13,6 @@
     <a class="nav-link active" href="{{ url_for('my_applications') }}">My Applications</a>
 </li>
 <li class="nav-item">
-    <a class="nav-link" href="{{ url_for('stdnt_updt_profile') }}">Update Profile</a>
-</li>
-<li class="nav-item">
     <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
 </li>
 {% endblock %}
@@ -79,6 +76,7 @@
                                     <option value="">All Applications</option>
                                     <option value="applied" {% if request.args.get('status') == 'applied' %}selected{% endif %}>Applied</option>
                                     <option value="shortlisted" {% if request.args.get('status') == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                    <option value="interview" {% if request.args.get('status') == 'interview' %}selected{% endif %}>Interview</option>
                                     <option value="selected" {% if request.args.get('status') == 'selected' %}selected{% endif %}>Selected</option>
                                     <option value="rejected" {% if request.args.get('status') == 'rejected' %}selected{% endif %}>Rejected</option>
                                 </select>
@@ -145,6 +143,10 @@
                                         {% elif app.status == 'shortlisted' %}
                                         <span class="badge bg-info">
                                             <i class="bi bi-list-check"></i> Shortlisted
+                                        </span>
+                                        {% elif app.status == 'interview' %}
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-calendar-check"></i> Interview
                                         </span>
                                         {% elif app.status == 'selected' %}
                                         <span class="badge bg-success">

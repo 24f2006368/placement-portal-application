@@ -3,8 +3,13 @@
 {% block title %}Admin Dashboard - Placement Portal{% endblock %}
 
 {% block navbar_items %}
+
 <li class="nav-item text-white"><a class="nav-link" href="/admin/dashboard">Welcome Admin!</a></li>
 <li class="nav-item"><a class="nav-link" href="/admin/dashboard">Dashboard</a></li>
+
+<li class="nav-item">
+    <a class="btn bg-light " href="{{ url_for('placement_analytics') }}">Placement Analytics</a>
+</li>
 <li class="nav-item"><a class="nav-link" href="/logout">Logout</a></li>
 
 {% endblock %}
@@ -18,7 +23,7 @@
             <!-- Statistics Cards showing count of students, companies, placement drives and applications -->
             <div class="row mb-4">
                 <div class="col-md-3">
-                    <div class="card text-white bg-primary">
+                    <div class="card text-white bg-dark">
                         <div class="card-body">
                             <h5 class="card-title">Total Students in Portal</h5>
                             <h2 class="card-text">{{ stats.total_students }}</h2>
@@ -26,7 +31,7 @@
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card text-white bg-success">
+                    <div class="card text-white bg-dark">
                         <div class="card-body">
                             <h5 class="card-title">Total Companies Registered</h5>
                             <h2 class="card-text">{{ stats.total_companies }}</h2>
@@ -34,7 +39,7 @@
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card text-white bg-info">
+                    <div class="card text-white bg-dark">
                         <div class="card-body">
                             <h5 class="card-title">Placement Drives</h5>
                             <h2 class="card-text">{{ stats.total_drives }}</h2>
@@ -42,7 +47,7 @@
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card text-white bg-warning">
+                    <div class="card text-white bg-dark">
                         <div class="card-body">
                             <h5 class="card-title">Total Applications</h5>
                             <h2 class="card-text">{{ stats.total_applications }}</h2>

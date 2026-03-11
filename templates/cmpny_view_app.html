@@ -53,9 +53,10 @@
                         <form action="/company/application/update/{{ application.id }}" method="post" class="row g-3">
                             <div class="col-md-6">
                                 <label for="status" class="form-label">Update Application Status:</label>
-                                <select name="status" id="status" class="form-select">
+                                <select name="status" id="status" class="form-select" required>
                                     <option value="applied" {% if application.status == 'applied' %}selected{% endif %}>Applied</option>
                                     <option value="shortlisted" {% if application.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                    <option value="interview" {% if application.status == 'interview' %}selected{% endif %}>Interview</option>
                                     <option value="selected" {% if application.status == 'selected' %}selected{% endif %}>Selected</option>
                                     <option value="rejected" {% if application.status == 'rejected' %}selected{% endif %}>Rejected</option>
                                 </select>

@@ -22,7 +22,7 @@
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2>Drive Details: {{ drive.job_title }}</h2>
-                <a href="/company/dashboard/{{ session.user_id }}" class="btn btn-secondary">Back to Dashboard</a>
+                <a href="/company/dashboard/{{ session.user_id }}" class="btn btn-secondary bg-dark">Back to Dashboard</a>
             </div>
 
             <!-- Drive Information Card -->
@@ -143,15 +143,17 @@
                                     <td>{{ app.student.department or 'N/A' }}</td>
                                     <td>{{ app.student.cgpa or 'N/A' }}</td>
                                     <td>{{ app.applied_on }}</td>
-                                    <td>
-                                        <form action="/company/application/update/{{ app.id }}" method="post" style="display: inline;">
-                                            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                                                <option value="applied" {% if app.status == 'applied' %}selected{% endif %}>Applied</option>
-                                                <option value="shortlisted" {% if app.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
-                                                <option value="selected" {% if app.status == 'selected' %}selected{% endif %}>Selected</option>
-                                                <option value="rejected" {% if app.status == 'rejected' %}selected{% endif %}>Rejected</option>
-                                            </select>
-                                        </form>
+                                   <td>
+                                        <span class="badge
+                                        {% if app.status == 'applied' %}bg-secondary
+                                        {% elif app.status == 'shortlisted' %}bg-info
+                                        {% elif app.status == 'interview' %}bg-warning
+                                        {% elif app.status == 'selected' %}bg-success
+                                        {% elif app.status == 'rejected' %}bg-danger
+                                        {% else %}bg-dark
+                                        {% endif %}">
+                                            {{ app.status }}
+                                        </span>
                                     </td>
                                     <td>
                                         <a href="/company/application/{{ app.id }}" class="btn btn-info btn-sm">View Profile</a>

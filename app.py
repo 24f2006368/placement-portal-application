@@ -426,6 +426,48 @@ def search_companies():
     )
 
 
+# Admin View All Placement Analytics
+@app.route("/admin/placement_analytics")
+def placement_analytics():
+    if session.get("role") != "admin":
+        return redirect(url_for("login"))
+    
+    # Overall statistics
+    total_students = StudentProfile.query.count()
+    total_companies = CompanyProfile.query.filter_by(approved=True).count()
+    total_drives = JobPost.query.filter_by(approved=True).count()
+    total_applications = Application.query.count()
+    
+    # Placement statistics
+    placed_students = Application.query.filter_by(status='selected').count()
+    placement_rate = (placed_students / total_students * 100) if total_students > 0 else 0
+    
+    # Status breakdown
+    status_stats = {
+        'applied': Application.query.filter_by(status='applied').count(),
+        'shortlisted': Application.query.filter_by(status='shortlisted').count(),
+        'interview': Application.query.filter_by(status='interview').count(),
+        'selected': Application.query.filter_by(status='selected').count(),
+        'rejected': Application.query.filter_by(status='rejected').count()
+    }
+    
+    # Recent placements (selected students)
+    recent_placements = Application.query.filter_by(status='selected')\
+        .order_by(Application.applied_on.desc()).limit(20).all()
+    
+    
+    return render_template(
+        "admin_placement_analytics.html",
+        total_students=total_students,
+        total_companies=total_companies,
+        total_drives=total_drives,
+        total_applications=total_applications,
+        placed_students=placed_students,
+        placement_rate=placement_rate,
+        status_stats=status_stats,
+        recent_placements=recent_placements
+    )
+
 
 
 #------------------------------------------------------------------------------------------------------------------
@@ -580,12 +622,16 @@ def update_application_status(app_id):
     if application.job.company_id != company.id:
         return "<h1>Unauthorized</h1>"
     
-    # Update status
     new_status = request.form.get("status")
-    if new_status in ["applied", "shortlisted", "selected", "rejected"]:
-        application.status = new_status
-        db.session.commit()
     
+    # Valid status transitions
+    valid_statuses = ["applied", "shortlisted", "interview", "selected", "rejected"]
+    if new_status not in valid_statuses:
+        return "<h1>Invalid status</h1>"
+    
+    # Update application status
+    application.status = new_status
+    db.session.commit()
     # Redirect back to drive details
     return redirect(url_for("cmpny_drive_dtls", drive_id=application.job_id))
 
@@ -972,6 +1018,38 @@ def download_resume(student_id):
         as_attachment=True
     )
 
+
+
+# View Application Details Route 
+@app.route("/application/details/<int:app_id>")
+def application_details(app_id):
+    if 'user_id' not in session:
+        return redirect(url_for("login"))
+    
+    application = Application.query.get(app_id)
+    if not application:
+        return "<h1>Application not found</h1>"
+    
+    # Authorization check
+    user_role = session.get('role')
+    user_id = session.get('user_id')
+    
+    if user_role == 'student':
+        user = User.query.get(user_id)
+        if application.student.user_id != user_id:
+            return "<h1>Unauthorized</h1>"
+    elif user_role == 'company':
+        user = User.query.get(user_id)
+        company = user.company_profile
+        if application.job.company_id != company.id:
+            return "<h1>Unauthorized</h1>"
+    elif user_role != 'admin':
+        return "<h1>Unauthorized</h1>"
+    
+    return render_template(
+        "application_details.html",
+        application=application
+    )
 
 
 # --------------------------------------------------------------------------------------
