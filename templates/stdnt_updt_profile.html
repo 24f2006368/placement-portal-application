@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Update Profile - Student{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('student_dashboard', id=session['user_id']) }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('view_drives') }}">Browse Drives</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('my_applications') }}">My Applications</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link active" href="{{ url_for('stdnt_updt_profile') }}">Update Profile</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Update Your Profile</h4>
+                    <p class="mb-0 small">Complete your profile to apply for placement drives</p>
+                </div>
+                <div class="card-body">
+                    {% if not student.user.profile_complete %}
+                    <div class="alert alert-info">
+                        <strong>Profile Incomplete!</strong> Please fill all required fields marked with (*) to activate your profile.
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" enctype="multipart/form-data">
+                        <!-- Personal Information -->
+                        <h5 class="text-primary mb-3">Personal Information</h5>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" value="{{ student.user.username }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" value="{{ student.user.email }}" disabled>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="phone" name="phone" 
+                                       value="{{ student.phone or '' }}" 
+                                       placeholder="Enter 10-digit phone number" 
+                                       pattern="[0-9]{10}" 
+                                       required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="roll_no" class="form-label">Roll Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="roll_no" name="roll_no" 
+                                       value="{{ student.roll_no or '' }}" 
+                                       placeholder="e.g., 21CS001" 
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Academic Information -->
+                        <h5 class="text-primary mb-3 mt-4">Academic Information</h5>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="department" class="form-label">Department <span class="text-danger">*</span></label>
+                                <select class="form-select" id="department" name="department" required>
+                                    <option value="">Select Department</option>
+                                    <option value="Computer Science" {% if student.department == 'Computer Science' %}selected{% endif %}>Computer Science</option>
+                                    <option value="Information Technology" {% if student.department == 'Information Technology' %}selected{% endif %}>Information Technology</option>
+                                    <option value="Electronics & Communication" {% if student.department == 'Electronics & Communication' %}selected{% endif %}>Electronics & Communication</option>
+                                    <option value="Electrical Engineering" {% if student.department == 'Electrical Engineering' %}selected{% endif %}>Electrical Engineering</option>
+                                    <option value="Mechanical Engineering" {% if student.department == 'Mechanical Engineering' %}selected{% endif %}>Mechanical Engineering</option>
+                                    <option value="Civil Engineering" {% if student.department == 'Civil Engineering' %}selected{% endif %}>Civil Engineering</option>
+                                    <option value="Chemical Engineering" {% if student.department == 'Chemical Engineering' %}selected{% endif %}>Chemical Engineering</option>
+                                    <option value="Other" {% if student.department == 'Other' %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="graduation_year" class="form-label">Graduation Year <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="graduation_year" name="graduation_year" 
+                                       value="{{ student.graduation_year or '' }}" 
+                                       placeholder="e.g., 2025" 
+                                       min="2020" 
+                                       max="2030" 
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="cgpa" class="form-label">CGPA <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="cgpa" name="cgpa" 
+                                       value="{{ student.cgpa or '' }}" 
+                                       placeholder="e.g., 8.5" 
+                                       step="0.01" 
+                                       min="0" 
+                                       max="10" 
+                                       required>
+                                <small class="text-muted">On a scale of 10.0</small>
+                            </div>
+                        </div>
+
+                        <!-- Skills -->
+                        <h5 class="text-primary mb-3 mt-4">Skills & Expertise</h5>
+                        
+                        <div class="mb-3">
+                            <label for="skills" class="form-label">Skills <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="skills" name="skills" rows="3" 
+                                      placeholder="e.g., Python, Java, Machine Learning, Web Development (comma separated)" 
+                                      required>{{ student.skills or '' }}</textarea>
+                            <small class="text-muted">Enter your skills separated by commas</small>
+                        </div>
+
+                        <!-- Resume Upload -->
+                        <h5 class="text-primary mb-3 mt-4">Resume</h5>
+                        
+                        <div class="mb-3">
+                            <label for="resume" class="form-label">Upload Resume <span class="text-danger">*</span></label>
+                            {% if student.resume_file %}
+                            <div class="alert alert-success py-2 mb-2">
+                                Current Resume: <strong>{{ student.resume_file }}</strong>
+                                <a href="{{ url_for('download_resume', student_id=student.id) }}" class="btn btn-sm btn-success ms-2">Download</a>
+                            </div>
+                            <p class="small text-muted mb-2">Upload a new file to replace the existing resume</p>
+                            {% endif %}
+                            <input type="file" class="form-control" id="resume" name="resume" 
+                                   accept=".pdf,.doc,.docx" 
+                                   {% if not student.resume_file %}required{% endif %}>
+                            <small class="text-muted">Accepted formats: PDF, DOC, DOCX (Max 5MB)</small>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                {% if student.user.profile_complete %}
+                                    Update Profile
+                                {% else %}
+                                    Complete Profile
+                                {% endif %}
+                            </button>
+                            <a href="{{ url_for('student_dashboard', id=session['user_id']) }}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Profile Completion Checklist -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Profile Completion Checklist</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Phone Number
+                            {% if student.phone %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Roll Number
+                            {% if student.roll_no %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Department
+                            {% if student.department %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            CGPA
+                            {% if student.cgpa %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Skills
+                            {% if student.skills %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Resume
+                            {% if student.resume_file %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Graduation Year
+                            {% if student.graduation_year %}
+                            <span class="badge bg-success">✓ Complete</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        font-weight: 500;
+    }
+    .card {
+        border-radius: 8px;
+    }
+    .list-group-item {
+        padding: 0.75rem 1.25rem;
+    }
+</style>
+{% endblock %}

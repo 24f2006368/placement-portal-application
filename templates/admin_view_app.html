@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Student Application{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="/admin/dashboard">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/logout">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Student Application</h2>
+        <a href="/admin/drive/{{ application.job.id }}" class="btn btn-secondary">
+            Back to Drive
+        </a>
+    </div>
+
+    <!-- Application Info -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Application Information</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <p><strong>Application ID:</strong> {{ application.id }}</p>
+                    <p><strong>Applied On:</strong> {{ application.applied_on }}</p>
+                    <p><strong>Drive:</strong> {{ application.job.job_title }}</p>
+                    <p><strong>Company:</strong> {{ application.job.company.user.username }}</p>
+                </div>
+
+                <div class="col-md-6">
+
+                    <p><strong>Status:</strong>
+                        <span class="badge
+                        {% if application.status == 'selected' %}bg-success
+                        {% elif application.status == 'rejected' %}bg-danger
+                        {% elif application.status == 'shortlisted' %}bg-info
+                        {% else %}bg-secondary
+                        {% endif %}">
+                            {{ application.status }}
+                        </span>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Student Profile -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <h5>Student Profile</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row">
+
+                <div class="col-md-6">
+                    <p><strong>Name:</strong> {{ application.student.user.username }}</p>
+                    <p><strong>Email:</strong> {{ application.student.user.email }}</p>
+                    <p><strong>Roll Number:</strong> {{ application.student.roll_no or 'N/A' }}</p>
+                    <p><strong>Department:</strong> {{ application.student.department or 'N/A' }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <p><strong>Phone:</strong> {{ application.student.phone or 'N/A' }}</p>
+                    <p><strong>CGPA:</strong> {{ application.student.cgpa or 'N/A' }}</p>
+                    <p><strong>Graduation Year:</strong> {{ application.student.graduation_year or 'N/A' }}</p>
+                </div>
+
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-12">
+                    <p><strong>Skills:</strong> {{ application.student.skills or 'Not specified' }}</p>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+
+                <div class="col-12">
+
+                    {% if application.student.resume_file %}
+
+                    <a href="/static/resumes/{{ application.student.resume_file }}" 
+                       class="btn btn-success" target="_blank">
+
+                        View Resume
+
+                    </a>
+
+                    {% else %}
+
+                    <p class="text-muted">No resume uploaded by the student</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company.user.username }} - Drives{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('student_dashboard', id=session['user_id']) }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('view_drives') }}">Browse Drives</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('my_applications') }}">My Applications</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('stdnt_updt_profile') }}">Update Profile</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="{{ url_for('student_dashboard', id=session['user_id']) }}" class="btn btn-outline-secondary">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Company Info Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">{{ company.user.username }}</h2>
+                    {% if company.website %}
+                    <p class="mb-1">
+                        <strong>Website:</strong> 
+                        <a href="{{ company.website }}" target="_blank">{{ company.website }}</a>
+                    </p>
+                    {% endif %}
+                    {% if company.hr_contact %}
+                    <p class="mb-1"><strong>HR Contact:</strong> {{ company.hr_contact }}</p>
+                    {% endif %}
+                    {% if company.about_company %}
+                    <p class="mb-0 mt-2">{{ company.about_company }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drives Section -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <h4>Available Drives ({{ drives|length }})</h4>
+        </div>
+    </div>
+
+    <div class="row">
+        {% if drives %}
+            {% for drive in drives %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0">{{ drive.job_title }}</h6>
+                    </div>
+                    <div class="card-body">
+                        {% if drive.location %}
+                        <p class="mb-1"><strong>Location:</strong> {{ drive.location }}</p>
+                        {% endif %}
+                        {% if drive.salary %}
+                        <p class="mb-1"><strong>Salary:</strong> {{ drive.salary }}</p>
+                        {% endif %}
+                        {% if drive.deadline %}
+                        <p class="mb-1"><strong>Deadline:</strong> {{ drive.deadline.strftime('%d %b %Y') }}</p>
+                        {% endif %}
+                        
+                        {% if drive.job_desc %}
+                        <p class="mt-2 mb-2" style="max-height: 60px; overflow: hidden; text-overflow: ellipsis;">
+                            {{ drive.job_desc[:150] }}{% if drive.job_desc|length > 150 %}...{% endif %}
+                        </p>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{{ url_for('drive_details', drive_id=drive.id) }}" class="btn btn-primary btn-sm w-100">
+                            View Details & Apply
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <h5>No Active Drives</h5>
+                        <p class="text-muted">This company doesn't have any active placement drives at the moment.</p>
+                        <a href="{{ url_for('view_drives') }}" class="btn btn-primary mt-2">Browse Other Drives</a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Placement Portal{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="btn bg-light" href="{{ url_for('stdnt_updt_profile') }}">Student Profile</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('student_dashboard', id=session['user_id']) }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('view_drives') }}">Browse Drives</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('my_applications') }}">My Applications</a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Welcome, {{ student.user.username }}!</h2>
+                    <p class="text-muted mb-0">Roll No: {{ student.roll_no or 'Not Set' }} | Department: {{ student.department or 'Not Set' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Completion Alert -->
+    {% if not student.user.profile_complete %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <h5 class="alert-heading">Complete Your Profile!</h5>
+                <p>Please complete your profile to apply for placement drives. Add your education details, skills, CGPA, and upload your resume.</p>
+                <hr>
+                <a href="{{ url_for('stdnt_updt_profile') }}" class="btn btn-warning">Complete Profile Now</a>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Stats related to the application and drive -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Available Drives</h5>
+                    <h2 class="mb-0">{{ stats.total_drives }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Applied</h5>
+                    <h2 class="mb-0">{{ stats.applied }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Shortlisted</h5>
+                    <h2 class="mb-0">{{ stats.shortlisted }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-warning shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Selected</h5>
+                    <h2 class="mb-0">{{ stats.selected }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Organizations Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Registered Companies</h5>
+                </div>
+                <div class="card-body">
+                    {% if organizations %}
+                    <div class="list-group">
+                        {% for org in organizations %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ org.user.username }}</h6>
+                                    <p class="mb-0 text-muted small">
+                                        {% if org.website %}Website: {{ org.website }}{% endif %}
+                                    </p>
+                                </div>
+                                <a href="{{ url_for('view_company_drives', company_id=org.id) }}" class="btn btn-sm btn-outline-primary">View Drives</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">No organizations registered yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Applied Drives -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">My Recent Applications</h5>
+                    <a href="{{ url_for('my_applications') }}" class="btn btn-sm btn-light">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_applications %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Sr No.</th>
+                                    <th>Company</th>
+                                    <th>Job Title</th>
+                                    <th>Applied On</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in recent_applications %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ app.job.company.user.username }}</td>
+                                    <td>{{ app.job.job_title }}</td>
+                                    <td>{{ app.applied_on.strftime('%d/%m/%Y') }}</td>
+                                    <td>
+                                        {% if app.status == 'applied' %}
+                                        <span class="badge bg-secondary">Applied</span>
+                                        {% elif app.status == 'shortlisted' %}
+                                        <span class="badge bg-info">Shortlisted</span>
+                                        {% elif app.status == 'selected' %}
+                                        <span class="badge bg-success">Selected</span>
+                                        {% elif app.status == 'rejected' %}
+                                        <span class="badge bg-danger">Rejected</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('drive_details', drive_id=app.job_id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">You haven't applied to any drives yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Active Drives -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Current Active Drives</h5>
+                    <a href="{{ url_for('view_drives') }}" class="btn btn-sm btn-light">Browse All Drives</a>
+                </div>
+                <div class="card-body">
+                    {% if current_drives %}
+                    <div class="row">
+                        {% for drive in current_drives %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ drive.job_title }}</h6>
+                                    <p class="text-muted small mb-2">{{ drive.company.user.username }}</p>
+                                    <p class="card-text small">
+                                        <strong>Location:</strong> {{ drive.location or 'Not Specified' }}<br>
+                                        <strong>Salary:</strong> {{ drive.salary or 'Not Disclosed' }}<br>
+                                        <strong>Deadline:</strong> {{ drive.deadline.strftime('%d/%m/%Y') if drive.deadline else 'Not Set' }}
+                                    </p>
+                                    <a href="{{ url_for('drive_details', drive_id=drive.id) }}" class="btn btn-sm btn-primary">View Details</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">No active drives available at the moment.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mt-4">
+        <div class="card-header">
+        <h5>Notifications</h5>
+        </div>
+
+        <div class="card-body">
+
+        {% if notifications %}
+
+        <ul class="list-group">
+
+        {% for n in notifications %}
+
+        <li class="list-group-item">
+
+        Your application for 
+        <strong>{{ n.job.job_title }}</strong> at 
+        <strong>{{ n.job.company.user.username }}</strong>
+
+        is now
+
+        <span class="badge
+        {% if n.status == 'selected' %}bg-success
+        {% elif n.status == 'rejected' %}bg-danger
+        {% elif n.status == 'shortlisted' %}bg-info
+        {% endif %}">
+
+        {{ n.status }}
+
+        </span>
+
+        </li>
+
+        {% endfor %}
+
+        </ul>
+
+        {% else %}
+
+        <p class="text-muted">No notifications yet</p>
+
+        {% endif %}
+
+        </div>
+        </div>
+        </div>
+
+<style>
+    .card {
+        border-radius: 8px;
+        transition: transform 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-2px);
+    }
+    .list-group-item {
+        border-left: 4px solid #0d6efd;
+    }
+    .table th {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}

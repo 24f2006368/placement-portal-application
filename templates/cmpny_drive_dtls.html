@@ -76,6 +76,7 @@
             </div>
 
             <!-- Applications Stats for each drive, like total applications count-->
+              <!-- Applications Statistics -->
             <div class="row mb-4">
                 <div class="col-md-3">
                     <div class="card text-center">
@@ -84,6 +85,32 @@
                             <h4>{{ applications|length }}</h4>
                         </div>
                     </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6>Applied</h6>
+                            <h4>{{ applications|selectattr('status', 'equalto', 'applied')|list|length }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6>Shortlisted</h6>
+                            <h4>{{ applications|selectattr('status', 'equalto', 'shortlisted')|list|length }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6>Selected</h6>
+                            <h4>{{ applications|selectattr('status', 'equalto', 'selected')|list|length }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
              
             <!-- Applications List -->
             <div class="card">

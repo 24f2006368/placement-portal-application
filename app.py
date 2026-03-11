@@ -7,8 +7,11 @@ from extensions import db
 from model import *
 
 #for time and stuff
-from datetime import datetime
+from datetime import datetime,date
 
+#for the resume upload 
+import os
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.debug = True
@@ -365,7 +368,7 @@ def admin_drive_details(id):
 #Students application details 
 
 @app.route("/admin/application/details/<int:id>")
-def admin_application_details(id):
+def admin_view_app(id):
     if session.get("role") != "admin":
         return redirect(url_for("login"))
     
@@ -374,7 +377,7 @@ def admin_application_details(id):
         return "<h1>Application not found</h1>"
     
     return render_template(
-        "admin_application_details.html",
+        "admin_view_app.html",
         application=application
     )
 
@@ -588,7 +591,7 @@ def update_application_status(app_id):
 
 # View student application details
 @app.route("/company/application/<int:app_id>")
-def cmpn_view_app(app_id):
+def cmpny_view_app(app_id):
     if 'user_id' not in session or session.get('role') != 'company':
         return redirect(url_for("login"))
     
@@ -604,7 +607,7 @@ def cmpn_view_app(app_id):
         return "<h1>Unauthorized</h1>"
     
     return render_template(
-        "cmpn_view_app.html",
+        "cmpny_view_app.html",
         application=application
     )
 
@@ -660,11 +663,315 @@ def company_close_drive(drive_id):
     
     return redirect(url_for("company_dashboard", id=session['user_id']))
 
+
+#-------------------------------------------------------------------------------------------------------------------------
+
+#STUDENT DASHBOARD controller and all routes 
+
+# Configure upload folder for resumes
+UPLD_FLDR = 'static/resumes'
+EXTENSIONS = {'pdf', 'doc', 'docx'}
+
+app.config['UPLOAD_FOLDER'] = UPLD_FLDR
+
+# Create upload folder if it doesn't exist
+os.makedirs(UPLD_FLDR, exist_ok=True)
+
+def allowed_file(filename):
+    return filename.endswith((".pdf", ".doc", ".docx"))
+
+
+# Student Dashboard Route
 @app.route("/student/dashboard/<int:id>")
 def student_dashboard(id):
-    if 'user_id' not in session or session.get('user_id') != id:
+    if 'user_id' not in session or session.get('user_id') != id or session.get('role') != 'student':
         return redirect(url_for("login"))
-    return redirect(url_for("student_dashboard"))
+    
+    user = User.query.get(id)
+    if not user or user.role != 'student':
+        return redirect(url_for("login"))
+    
+    student = user.student_profile
+    if not student:
+        return redirect(url_for("login"))
+    
+    # Get statistics of different status of application
+    applications = Application.query.filter_by(student_id=student.id).all()
+    stats = {
+        'total_drives': JobPost.query.filter_by(approved=True, status='open').count(),
+        'applied': len([app for app in applications if app.status == 'applied']),
+        'shortlisted': len([app for app in applications if app.status == 'shortlisted']),
+        'selected': len([app for app in applications if app.status == 'selected'])
+    }
+    
+    # view the approved organizations
+    organizations = CompanyProfile.query.filter_by(approved=True).all()
+    
+    # the recent applications (last 5) by the student
+    recent_applications = Application.query.filter_by(student_id=student.id)\
+        .order_by(Application.applied_on.desc()).limit(5).all()
+    
+    # view the current active drives (limit 6)
+    current_drives = JobPost.query.filter_by(approved=True, status='open')\
+        .order_by(JobPost.deadline).limit(6).all()
+    
+    #view the changes in status as notification
+    notifications = Application.query.filter(
+    Application.student_id == student.id,
+    Application.status.in_(["shortlisted", "selected", "rejected"])).order_by(Application.applied_on.desc()).limit(5).all()
+    
+    return render_template(
+        "student_dashboard.html",
+        student=student,
+        stats=stats,
+        organizations=organizations,
+        recent_applications=recent_applications,
+        current_drives=current_drives,
+        notifications=notifications
+    )
+
+
+# Student Profile Update Route
+@app.route("/student/update_profile", methods=["GET", "POST"])
+def stdnt_updt_profile():
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    user = User.query.get(session['user_id'])
+    student = user.student_profile
+    
+    if request.method == "POST":
+        # Update student profile
+        student.phone = request.form.get("phone")
+        student.roll_no = request.form.get("roll_no")
+        student.department = request.form.get("department")
+        student.graduation_year = request.form.get("graduation_year")
+        student.cgpa = request.form.get("cgpa")
+        student.skills = request.form.get("skills")
+        
+        # For the function of resume upload
+        if 'resume' in request.files:
+            file = request.files['resume']
+            if file and file.filename != '' and allowed_file(file.filename):
+                # Create secure filename with student roll number
+                filename = secure_filename(f"{student.roll_no or student.id}_{file.filename}")
+                filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(filepath)
+                student.resume_file = filename
+        
+        # Check if profile is complete
+        if (student.phone and student.roll_no and student.department and 
+            student.cgpa and student.skills and student.resume_file and 
+            student.graduation_year):
+            user.profile_complete = True  #updating the status of profile completion 
+        
+        db.session.commit()
+        
+        return redirect(url_for("student_dashboard", id=session['user_id']))
+    
+    return render_template("stdnt_updt_profile.html", student=student)
+
+
+# Browse/View Drives Route with Search
+@app.route("/student/drives")
+def view_drives():
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    user = User.query.get(session['user_id'])
+    student = user.student_profile
+    
+    # Get all approved and open drives
+    query = JobPost.query.filter_by(approved=True, status='open')
+    
+    # Apply search filters
+    company_filter = request.args.get('company', '').strip()
+    position_filter = request.args.get('position', '').strip()
+    skills_filter = request.args.get('skills', '').strip()
+    if company_filter:
+        query = query.join(CompanyProfile).join(User)\
+            .filter(User.username.ilike(f'%{company_filter}%'))
+    
+    if position_filter:
+        query = query.filter(JobPost.job_title.ilike(f'%{position_filter}%'))
+    
+    if skills_filter:
+        query = query.filter(JobPost.skills_required.ilike(f'%{skills_filter}%'))
+    drives = query.all()
+    
+    # Get student's applications to check which drives they've already applied to
+    my_applications = Application.query.filter_by(student_id=student.id).all()
+    
+    return render_template(
+        "view_drives.html",
+        drives=drives,
+        my_applications=my_applications,
+        student=student
+    )
+
+
+# Drive Details Route
+@app.route("/student/drive/<int:drive_id>")
+def drive_details(drive_id):
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    user = User.query.get(session['user_id'])
+    student = user.student_profile
+    
+    drive = JobPost.query.get(drive_id)
+    if not drive:
+        return "<h1>Drive not found</h1>"
+    
+    # Check if already applied
+    application = Application.query.filter_by(
+        student_id=student.id,
+        job_id=drive_id
+    ).first()
+    
+    already_applied = application is not None
+    profile_complete = user.profile_complete
+    
+    return render_template(
+        "drive_details.html",
+        drive=drive,
+        student=student,
+        already_applied=already_applied,
+        application=application,
+        profile_complete=profile_complete
+    )
+
+
+# Apply for Drive Route
+@app.route("/student/apply/<int:drive_id>", methods=["POST"])
+def apply_for_drive(drive_id):
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    user = User.query.get(session['user_id'])
+    student = user.student_profile
+    
+    # Check if profile is complete
+    if not user.profile_complete:
+        return "<h1>Please complete your profile before applying</h1>"
+    
+    drive = JobPost.query.get(drive_id)
+    if not drive or drive.status != 'open':
+        return "<h1>This drive is not available for applications</h1>"
+    
+    # Check if already applied
+    existing_application = Application.query.filter_by(
+        student_id=student.id,
+        job_id=drive_id
+    ).first()
+    
+    if existing_application:         #esnsures no duplicate application
+        return "<h1>You have already applied for this drive</h1>"
+    
+    # Create new application
+    new_application = Application(
+        student_id=student.id,
+        job_id=drive_id,
+        status="applied"
+    )
+    
+    db.session.add(new_application)
+    db.session.commit()
+    
+    return redirect(url_for("my_applications"))
+
+
+# My Applications Route
+@app.route("/student/applications")
+def my_applications():
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    user = User.query.get(session['user_id'])
+    student = user.student_profile
+    
+    # Get all applications
+    query = Application.query.filter_by(student_id=student.id)
+    
+    # Apply filters
+    status_filter = request.args.get('status', '').strip()
+    company_filter = request.args.get('company', '').strip()
+    
+    if status_filter:
+        query = query.filter_by(status=status_filter)
+    
+    if company_filter:
+        query = query.join(JobPost).join(CompanyProfile).join(User)\
+            .filter(User.username.ilike(f'%{company_filter}%'))
+    
+    applications = query.order_by(Application.applied_on.desc()).all()
+    
+    # Calculate statistics
+    stats = {
+        'applied': len([app for app in applications if app.status == 'applied']),
+        'shortlisted': len([app for app in applications if app.status == 'shortlisted']),
+        'selected': len([app for app in applications if app.status == 'selected']),
+        'rejected': len([app for app in applications if app.status == 'rejected'])
+    }
+    
+    return render_template(
+        "my_applications.html",
+        applications=applications,
+        student=student,
+        stats=stats
+    )
+
+
+# View Company Drives Route
+@app.route("/student/company/<int:company_id>/drives")
+def view_company_drives(company_id):
+    if 'user_id' not in session or session.get('role') != 'student':
+        return redirect(url_for("login"))
+    
+    company = CompanyProfile.query.get(company_id)
+    if not company:
+        return "<h1>Company not found</h1>"
+    
+    # Get all approved and open drives for this company
+    drives = JobPost.query.filter_by(
+        company_id=company_id,
+        approved=True,
+        status='open'
+    ).all()
+    
+    return render_template(
+        "view_company_drives.html",
+        company=company,
+        drives=drives
+    )
+
+
+# Download Resume Route
+@app.route("/student/resume/<int:student_id>")
+def download_resume(student_id):
+    if 'user_id' not in session:
+        return redirect(url_for("login"))
+    
+    student = StudentProfile.query.get(student_id)
+    if not student or not student.resume_file:
+        return "<h1>Resume not found</h1>"
+    
+    # Check if user is authorized (student themselves, admin, or company viewing application)
+    user_role = session.get('role')
+    user_id = session.get('user_id')
+    
+    if user_role == 'student' and user_id != student.user_id:
+        # Check if the user is a company viewing an application
+        if user_role != 'company' and user_role != 'admin':
+            return "<h1>Unauthorized</h1>"
+    
+    from flask import send_from_directory
+    return send_from_directory(
+        app.config['UPLOAD_FOLDER'],
+        student.resume_file,
+        as_attachment=True
+    )
+
 
 
 # --------------------------------------------------------------------------------------

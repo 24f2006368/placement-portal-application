@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}{{ drive.job_title }} - Drive Details{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('student_dashboard', id=session['user_id']) }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('view_drives') }}">Browse Drives</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('my_applications') }}">My Applications</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('stdnt_updt_profile') }}">Update Profile</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="{{ url_for('view_drives') }}" class="btn btn-outline-secondary">
+                ← Back to Drives
+            </a>
+        </div>
+    </div>
+
+    <!-- Drive Details Card -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">{{ drive.job_title }}</h4>
+                    <p class="mb-0 small">{{ drive.company.user.username }}</p>
+                </div>
+                <div class="card-body">
+                    <!-- Company Info -->
+                    <div class="mb-4">
+                        <h5 class="text-primary">Company Information</h5>
+                        <p class="mb-1"><strong>Company:</strong> {{ drive.company.user.username }}</p>
+                        {% if drive.company.website %}
+                        <p class="mb-1">
+                            <strong>Website:</strong> 
+                            <a href="{{ drive.company.website }}" target="_blank">{{ drive.company.website }}</a>
+                        </p>
+                        {% endif %}
+                        {% if drive.company.about_company %}
+                        <p class="mb-1"><strong>About:</strong> {{ drive.company.about_company }}</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Job Description -->
+                    <div class="mb-4">
+                        <h5 class="text-primary">Job Description</h5>
+                        {% if drive.job_desc %}
+                        <p style="white-space: pre-wrap;">{{ drive.job_desc }}</p>
+                        {% else %}
+                        <p class="text-muted">No description provided.</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Skills Required -->
+                    {% if drive.skills_required %}
+                    <div class="mb-4">
+                        <h5 class="text-primary">Skills Required</h5>
+                        <div>
+                            {% for skill in drive.skills_required.split(',') %}
+                            <span class="badge bg-info text-dark me-2 mb-2">{{ skill.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Additional Details -->
+                    <div class="mb-4">
+                        <h5 class="text-primary">Additional Details</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                {% if drive.salary %}
+                                <p class="mb-2">
+                                    <strong>Salary Package:</strong><br>
+                                    <span class="text-success fs-5">{{ drive.salary }}</span>
+                                </p>
+                                {% endif %}
+                                {% if drive.location %}
+                                <p class="mb-2">
+                                    <strong>Location:</strong><br>
+                                    {{ drive.location }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {% if drive.deadline %}
+                                <p class="mb-2">
+                                    <strong>Application Deadline:</strong><br>
+                                    <span class="text-danger">{{ drive.deadline.strftime('%d %B %Y') }}</span>
+                                </p>
+                                {% endif %}
+                                <p class="mb-2">
+                                    <strong>Status:</strong><br>
+                                    {% if drive.status == 'open' %}
+                                    <span class="badge bg-success">Open</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Closed</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application Sidebar -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Apply for this Position</h5>
+                </div>
+                <div class="card-body">
+                    {% if already_applied %}
+                        <div class="alert alert-success">
+                            <h6 class="alert-heading">Already Applied!</h6>
+                            <p class="mb-0">You have already submitted your application for this drive.</p>
+                            <hr>
+                            <p class="mb-0 small">
+                                <strong>Applied on:</strong> {{ application.applied_on.strftime('%d %B %Y') }}<br>
+                                <strong>Status:</strong> 
+                                {% if application.status == 'applied' %}
+                                <span class="badge bg-secondary">Applied</span>
+                                {% elif application.status == 'shortlisted' %}
+                                <span class="badge bg-info">Shortlisted</span>
+                                {% elif application.status == 'selected' %}
+                                <span class="badge bg-success">Selected</span>
+                                {% elif application.status == 'rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <a href="{{ url_for('my_applications') }}" class="btn btn-outline-primary w-100">View My Applications</a>
+                    {% elif not profile_complete %}
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading">Profile Incomplete</h6>
+                            <p class="mb-0">Please complete your profile to apply for this drive.</p>
+                        </div>
+                        <a href="{{ url_for('stdnt_updt_profile') }}" class="btn btn-warning w-100">Complete Profile</a>
+                    {% elif drive.status != 'open' %}
+                        <div class="alert alert-secondary">
+                            <h6 class="alert-heading">Drive Closed</h6>
+                            <p class="mb-0">This placement drive is no longer accepting applications.</p>
+                        </div>
+                        <button class="btn btn-secondary w-100" disabled>Applications Closed</button>
+                    {% else %}
+                        <h6>Your Profile Summary</h6>
+                        <div class="mb-3">
+                            <p class="mb-1"><strong>Name:</strong> {{ student.user.username }}</p>
+                            <p class="mb-1"><strong>Department:</strong> {{ student.department }}</p>
+                            <p class="mb-1"><strong>CGPA:</strong> {{ student.cgpa }}</p>
+                            <p class="mb-1"><strong>Graduation Year:</strong> {{ student.graduation_year }}</p>
+                            {% if student.resume_file %}
+                            <p class="mb-1">
+                                <strong>Resume:</strong> 
+                                <a href="{{ url_for('download_resume', student_id=student.id) }}" target="_blank">View</a>
+                            </p>
+                            {% endif %}
+                        </div>
+
+                        <form method="POST" action="{{ url_for('apply_for_drive', drive_id=drive.id) }}">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="confirm" name="confirm" required>
+                                    <label class="form-check-label" for="confirm">
+                                        I confirm that all my profile information is accurate and up-to-date.
+                                    </label>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 btn-lg">
+                                Submit Application
+                            </button>
+                        </form>
+
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                By applying, you agree to share your profile details and resume with the company.
+                            </small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">Quick Actions</h6>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('view_drives') }}" class="btn btn-outline-primary btn-sm">Browse More Drives</a>
+                        <a href="{{ url_for('my_applications') }}" class="btn btn-outline-secondary btn-sm">View My Applications</a>
+                        <a href="{{ url_for('stdnt_updt_profile') }}" class="btn btn-outline-info btn-sm">Update Profile</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 8px;
+    }
+    .badge {
+        font-size: 0.9rem;
+        padding: 0.4rem 0.8rem;
+    }
+    @media (max-width: 991px) {
+        .sticky-top {
+            position: relative !important;
+            top: 0 !important;
+        }
+    }
+</style>
+{% endblock %}

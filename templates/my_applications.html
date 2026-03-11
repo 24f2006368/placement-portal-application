@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}My Applications{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('student_dashboard', id=session['user_id']) }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('view_drives') }}">Browse Drives</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link active" href="{{ url_for('my_applications') }}">My Applications</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('stdnt_updt_profile') }}">Update Profile</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>My Applications</h2>
+            <p class="text-muted">Track the status of all your job applications</p>
+        </div>
+    </div>
+
+    <!-- Application Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-secondary shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Total Applications</h6>
+                    <h2 class="mb-0">{{ applications|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-primary shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Applied</h6>
+                    <h2 class="mb-0">{{ stats.applied }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-info shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Shortlisted</h6>
+                    <h2 class="mb-0">{{ stats.shortlisted }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-success shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="card-title">Selected</h6>
+                    <h2 class="mb-0">{{ stats.selected }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('my_applications') }}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="filter_status" class="form-label">Filter by Status</label>
+                                <select class="form-select" id="filter_status" name="status" onchange="this.form.submit()">
+                                    <option value="">All Applications</option>
+                                    <option value="applied" {% if request.args.get('status') == 'applied' %}selected{% endif %}>Applied</option>
+                                    <option value="shortlisted" {% if request.args.get('status') == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                    <option value="selected" {% if request.args.get('status') == 'selected' %}selected{% endif %}>Selected</option>
+                                    <option value="rejected" {% if request.args.get('status') == 'rejected' %}selected{% endif %}>Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="filter_company" class="form-label">Filter by Company</label>
+                                <input type="text" class="form-control" id="filter_company" name="company" 
+                                       value="{{ request.args.get('company', '') }}" 
+                                       placeholder="Search company name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+                                    <a href="{{ url_for('my_applications') }}" class="btn btn-outline-secondary flex-fill">Clear</a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Applications List -->
+    <div class="row">
+        <div class="col-12">
+            {% if applications %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Application History</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sr No.</th>
+                                    <th>Company</th>
+                                    <th>Job Title</th>
+                                    <th>Department</th>
+                                    <th>Applied On</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <strong>{{ app.job.company.user.username }}</strong>
+                                    </td>
+                                    <td>{{ app.job.job_title }}</td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">{{ student.department }}</span>
+                                    </td>
+                                    <td>{{ app.applied_on.strftime('%d %b %Y') }}</td>
+                                    <td>
+                                        {% if app.status == 'applied' %}
+                                        <span class="badge bg-secondary">
+                                            <i class="bi bi-clock-history"></i> Applied
+                                        </span>
+                                        {% elif app.status == 'shortlisted' %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-list-check"></i> Shortlisted
+                                        </span>
+                                        {% elif app.status == 'selected' %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> Selected
+                                        </span>
+                                        {% elif app.status == 'rejected' %}
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-x-circle"></i> Rejected
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('drive_details', drive_id=app.job_id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            View Drive
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Timeline -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Application Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for app in applications[:5] %}
+                        <div class="timeline-item mb-3">
+                            <div class="timeline-marker 
+                                {% if app.status == 'selected' %}bg-success
+                                {% elif app.status == 'shortlisted' %}bg-info
+                                {% elif app.status == 'rejected' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                            </div>
+                            <div class="timeline-content">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ app.job.job_title }}</h6>
+                                        <p class="text-muted small mb-1">{{ app.job.company.user.username }}</p>
+                                        <p class="text-muted small mb-0">
+                                            Applied on {{ app.applied_on.strftime('%d %B %Y') }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        {% if app.status == 'applied' %}
+                                        <span class="badge bg-secondary">Applied</span>
+                                        {% elif app.status == 'shortlisted' %}
+                                        <span class="badge bg-info">Shortlisted</span>
+                                        {% elif app.status == 'selected' %}
+                                        <span class="badge bg-success">Selected</span>
+                                        {% elif app.status == 'rejected' %}
+                                        <span class="badge bg-danger">Rejected</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if applications|length > 5 %}
+                    <p class="text-muted text-center mb-0 mt-3">
+                        Showing 5 most recent applications. View table above for complete history.
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% else %}
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                    <h5 class="mt-3">No Applications Yet</h5>
+                    <p class="text-muted">
+                        You haven't applied to any placement drives yet. Start exploring available opportunities!
+                    </p>
+                    <a href="{{ url_for('view_drives') }}" class="btn btn-primary mt-2">
+                        Browse Placement Drives
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .timeline-item {
+        position: relative;
+        padding-left: 20px;
+        border-left: 2px solid #dee2e6;
+    }
+    .timeline-item:last-child {
+        border-left: none;
+    }
+    .timeline-marker {
+        position: absolute;
+        left: -6px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    .timeline-content {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+    }
+    .table th {
+        font-weight: 600;
+        color: #495057;
+    }
+    .card {
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
