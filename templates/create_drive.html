@@ -1,0 +1,74 @@
+<!--Page for creation of drives , company can fill out all the requirements for their job position-->
+
+
+{% extends "base.html" %}
+
+{% block title %}Create Placement Drive{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="/company/dashboard/{{ session.user_id }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/company/create_drive">Create Drive</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/logout">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <h2>Create New Placement Drive</h2>
+        
+        <form action="/company/create_drive" method="post">
+            
+            <div class="mb-3">
+                <label for="job_title" class="form-label">Job Title *</label>
+                <input type="text" class="form-control" id="job_title" name="job_title" required placeholder="e.g., Software Engineer, Data Analyst">
+            </div>
+
+            <div class="mb-3">
+                <label for="job_desc" class="form-label">Job Description *</label>
+                <textarea class="form-control" id="job_desc" name="job_desc" rows="5" required placeholder="Describe the role, duties, and what you're looking for..."></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="skills_required" class="form-label">Skills Required</label>
+                <input type="text" class="form-control" id="skills_required" name="skills_required" placeholder="e.g., Python, Java, Data Structures, Communication Skills">
+                <small class="form-text text-muted">Separate multiple skills with commas</small>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="salary" class="form-label">Salary/Stipend</label>
+                    <input type="text" class="form-control" id="salary" name="salary" placeholder="e.g., 6-8 LPA, 50k/month">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="location" class="form-label">Location</label>
+                    <input type="text" class="form-control" id="location" name="location" placeholder="e.g., Bangalore, Remote, Hybrid">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="deadline" class="form-label">Application Deadline</label>
+                <input type="date" class="form-control" id="deadline" name="deadline">
+                <small class="form-text text-muted">Leave empty if there is no deadline</small>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>Note:</strong> Your placement drive will be sent for admin approval before it becomes visible to students.
+            </div>
+
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary btn-lg">Create Drive</button>
+                <a href="/company/dashboard/{{ session.user_id }}" class="btn btn-secondary btn-lg">Cancel</a> <!--sends back to the dashboard-->
+            </div>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}

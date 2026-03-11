@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Update Company Profile{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="/company/dashboard/{{ session['user_id'] }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/logout">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Update Company Profile</h4>
+                </div>
+
+                <div class="card-body">
+
+                    <p class="text-muted">
+                        Please complete your company profile before creating placement drives.
+                    </p>
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Company Name</label>
+                            <input 
+                                type="text" 
+                                class="form-control"
+                                value="{{ company.user.username }}"
+                                disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Website</label>
+                            <input 
+                                type="text" 
+                                name="website" 
+                                class="form-control"
+                                value="{{ company.website or '' }}"> <!--it checks the data base for prefilled data which can be shown-->
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">HR Contact</label>
+                            <input 
+                                type="text" 
+                                name="hr_contact" 
+                                class="form-control"
+                                value="{{ company.hr_contact or '' }}">
+                        </div>
+        
+                        <div class="mb-3">
+                            <label class="form-label">About Company</label>
+                            <textarea 
+                                name="about_company"
+                                class="form-control"
+                                rows="4">{{ company.about_company or '' }}</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+
+                            <a href="/company/dashboard/{{ session['user_id'] }}" class="btn btn-secondary">
+                                Cancel
+                            </a>
+
+                            <button type="submit" class="btn btn-primary">
+                                Update Profile
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

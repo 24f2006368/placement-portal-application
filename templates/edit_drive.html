@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Drive - {{ drive.job_title }}{% endblock %}
+
+{% block navbar_items %}
+<li class="nav-item">
+    <a class="nav-link" href="/company/dashboard/{{ session.user_id }}">Dashboard</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/company/create_drive">Create Drive</a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" href="/logout">Logout</a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <h2>Edit Placement Drive</h2>
+        <p class="text-muted">Editing: {{ drive.job_title }}</p>
+        
+        <form action="/company/drive/edit/{{ drive.id }}" method="post">
+            
+            <div class="mb-3">
+                <label for="job_title" class="form-label">Job Title *</label>
+                <input type="text" class="form-control" id="job_title" name="job_title" value="{{ drive.job_title }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="job_desc" class="form-label">Job Description *</label>
+                <textarea class="form-control" id="job_desc" name="job_desc" rows="5" required>{{ drive.job_desc }}</textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="skills_required" class="form-label">Skills Required</label>
+                <input type="text" class="form-control" id="skills_required" name="skills_required" value="{{ drive.skills_required or '' }}">
+                <small class="form-text text-muted">Separate multiple skills with commas</small>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="salary" class="form-label">Salary/Stipend</label>
+                    <input type="text" class="form-control" id="salary" name="salary" value="{{ drive.salary or '' }}">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="location" class="form-label">Location</label>
+                    <input type="text" class="form-control" id="location" name="location" value="{{ drive.location or '' }}">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="deadline" class="form-label">Application Deadline</label>
+                <input type="date" class="form-control" id="deadline" name="deadline" value="{{ drive.deadline or '' }}">
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>Note:</strong> Changes may require admin re-approval.
+            </div>
+
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+                <a href="/company/drive/{{ drive.id }}" class="btn btn-secondary btn-lg">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}

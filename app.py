@@ -6,6 +6,10 @@ from flask import Flask, render_template, redirect, request, session, url_for
 from extensions import db
 from model import *
 
+#for time and stuff
+from datetime import datetime
+
+
 app = Flask(__name__)
 app.debug = True
 app.config['SECRET_KEY'] = 'super_secret_key_change_this_later' # Required to use Flask sessions
@@ -422,11 +426,239 @@ def search_companies():
 
 
 #------------------------------------------------------------------------------------------------------------------
+
+# COMPANY DASHBOARD AND DRIVE MANAGEMENT ROTES AND CONTROLLERS 
+
 @app.route("/company/dashboard/<int:id>")
 def company_dashboard(id):
     if 'user_id' not in session or session.get('user_id') != id:
         return redirect(url_for("login"))
-    return redirect(url_for("company_dashboard"))
+    
+    # Get the user and company profile
+    user = User.query.get(id)
+    if not user or user.role != "company":
+        return redirect(url_for("login"))
+    
+    company = user.company_profile
+    
+    # Get all job posts created by this company
+    job_posts = company.job_posts
+    
+    # Separate into upcoming/open and closed drives
+    upcoming_drives = [job for job in job_posts if job.status == "open"]
+    closed_drives = [job for job in job_posts if job.status == "closed"]
+    
+    return render_template(
+        "company_dashboard.html",
+        user=user,
+        company=company,
+        upcoming_drives=upcoming_drives,
+        closed_drives=closed_drives
+    )
+
+
+#Updating the company profile before creating drives
+
+@app.route("/company/profile", methods=["GET", "POST"])
+def company_updt_profile():
+
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+    if request.method == "POST":
+        company.website = request.form.get("website")
+        company.hr_contact = request.form.get("hr_contact")
+        company.about_company = request.form.get("about_company")
+        user.profile_complete = True
+
+        db.session.commit()
+        return redirect(url_for("company_dashboard", id=session['user_id']))
+
+    return render_template(
+        "company_updt_profile.html",
+        company=company
+    )
+
+
+
+
+
+# Create new placement drive 
+@app.route("/company/create_drive", methods=["GET", "POST"])
+def create_drive():
+
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+
+    # PROFILE completion check 
+    if not user.profile_complete:
+        return render_template(
+            "profile_required.html",
+            company=company
+        )
+
+    if request.method == "POST":
+
+        job_title = request.form.get("job_title")
+        job_desc = request.form.get("job_desc")
+        skills_required = request.form.get("skills_required")
+        salary = request.form.get("salary")
+        location = request.form.get("location")
+        deadline_str = request.form.get("deadline")
+
+        deadline = None
+        if deadline_str:
+            deadline = datetime.strptime(deadline_str, "%Y-%m-%d").date() # changing format as per sql database requirement for date
+
+        new_drive = JobPost(
+            company_id=company.id,
+            job_title=job_title,
+            job_desc=job_desc,
+            skills_required=skills_required,
+            salary=salary,
+            location=location,
+            deadline=deadline if deadline else None,
+            approved=False,
+            status="open"
+        )
+
+        db.session.add(new_drive)
+        db.session.commit()
+
+        return redirect(url_for("company_dashboard", id=session['user_id']))
+
+    return render_template("create_drive.html")
+
+# View drive details and applications
+@app.route("/company/drive/<int:drive_id>")
+def cmpny_drive_dtls(drive_id):
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+    
+    drive = JobPost.query.get(drive_id)
+    if not drive:
+        return "<h1>Drive not found</h1>"
+    
+    # Verify this drive belongs to the  company logged in
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+    
+    if drive.company_id != company.id:
+        return "<h1>Unauthorized access</h1>"
+    
+    # Get all applications for this drive
+    applications = drive.applications
+    
+    return render_template(
+        "cmpny_drive_dtls.html",
+        drive=drive,
+        applications=applications
+    )
+
+# Update application status (shortlist/select/reject)
+@app.route("/company/application/update/<int:app_id>", methods=["POST"])
+def update_application_status(app_id):
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+    
+    application = Application.query.get(app_id)
+    if not application:
+        return redirect(url_for("company_dashboard", id=session['user_id']))
+    
+    # Verify this application belongs to company's drive
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+    
+    if application.job.company_id != company.id:
+        return "<h1>Unauthorized</h1>"
+    
+    # Update status
+    new_status = request.form.get("status")
+    if new_status in ["applied", "shortlisted", "selected", "rejected"]:
+        application.status = new_status
+        db.session.commit()
+    
+    # Redirect back to drive details
+    return redirect(url_for("cmpny_drive_dtls", drive_id=application.job_id))
+
+# View student application details
+@app.route("/company/application/<int:app_id>")
+def cmpn_view_app(app_id):
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+    
+    application = Application.query.get(app_id)
+    if not application:
+        return "<h1>Application not found</h1>"
+    
+    # Verify access
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+    
+    if application.job.company_id != company.id:
+        return "<h1>Unauthorized</h1>"
+    
+    return render_template(
+        "cmpn_view_app.html",
+        application=application
+    )
+
+# Edit/Update drive details by company
+@app.route("/company/drive/edit/<int:drive_id>", methods=["GET", "POST"])
+def edit_drive(drive_id):
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+    
+    drive = JobPost.query.get(drive_id)
+    if not drive:
+        return "<h1>Drive not found</h1>"
+    
+    # Verify ownership
+    user = User.query.get(session['user_id'])
+    company = user.company_profile
+    
+    if drive.company_id != company.id:       #only company who created the drive can access the drive 
+        return "<h1>Unauthorized</h1>"
+    
+    if request.method == "POST":
+        # Update drive details
+        drive.job_title = request.form.get("job_title")
+        drive.job_desc = request.form.get("job_desc")
+        drive.skills_required = request.form.get("skills_required")
+        drive.salary = request.form.get("salary")
+        drive.location = request.form.get("location")
+        deadline_str = request.form.get("deadline")
+        deadline = None
+        if deadline_str:
+            deadline = datetime.strptime(deadline_str, "%Y-%m-%d").date() # this process helps to match the format of the sql database date 
+        drive.deadline = deadline
+        
+        db.session.commit()
+        
+        return redirect(url_for("cmpny_drive_dtls", drive_id=drive_id))
+    
+    return render_template("edit_drive.html", drive=drive)
+
+# Close/Delete drive 
+@app.route("/company/drive/close/<int:drive_id>")
+def company_close_drive(drive_id):
+    if 'user_id' not in session or session.get('role') != 'company':
+        return redirect(url_for("login"))
+    drive = JobPost.query.get(drive_id)
+    if drive:
+        user = User.query.get(session['user_id'])
+        company = user.company_profile
+
+        if drive.company_id == company.id:
+            drive.status = "closed"
+            db.session.commit()
+    
+    return redirect(url_for("company_dashboard", id=session['user_id']))
 
 @app.route("/student/dashboard/<int:id>")
 def student_dashboard(id):
@@ -450,7 +682,7 @@ if __name__ == '__main__':
             admin_user = User(
                 username="admin",
                 email="admin@camphire.com",
-                password="admin123",
+                password="admin0",
                 role="admin",
                 profile_complete=True
             )
