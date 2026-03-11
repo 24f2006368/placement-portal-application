@@ -66,7 +66,7 @@ def login():
         if this_user.role == "company":
             # Check if company is approved
             if this_user.company_profile and not this_user.company_profile.approved:
-                return "<h1>Your company registration is pending admin approval.</h1>"
+                return render_template("approval.html")
             return redirect(url_for("company_dashboard", id=this_user.id))
         
         if this_user.role == "student":
